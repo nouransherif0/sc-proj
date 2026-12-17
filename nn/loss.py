@@ -28,7 +28,7 @@ class Loss:
         if self.name == 'crossentropy' and actname == 'softmax':
             return True
         return False
-    # shortcut gradient before output activation
+    #shortcut gradient before output activation
     def simplegrad(self, pred, y):
         if self.name == 'bce':
             return (pred - y) / pred.size

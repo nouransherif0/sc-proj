@@ -64,7 +64,7 @@ class NeuralNetwork:
     def backward(self, y):
         last = self.layers[-1]
         pred = last.lastout
-        # bce+sigmoid and crossentropy+softmax simplify directly to (pred - y)
+        #bce+sigmoid and crossentropy+softmax simplify to pred - y
         if self.loss.simplifies(last.actname):
             grad = last.backward(self.loss.simplegrad(pred, y), skipactivation=True)
         else:

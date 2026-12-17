@@ -1,19 +1,27 @@
-"""takes the best chromosome from the ga, rebuilds the network, trains it and tests it."""
+#load best ga chromosome, rebuild network, train and test
 import json
 import os
+import numpy as np
 
 from data.dataloader import DataLoader
 from hybrid.encoding import ChromosomeEncoder
+from hybrid.gaoptimizer import GAOptimizer
 from nn.neuralnetwork import NeuralNetwork
 
-MALIGNANT = 0
+malignant = 0
 
 
-def loadga(path='results/ga_summary.json'):
+#read ga summary or run ga if missing
+def loadga(path='results/ga_summary.json', xtrain=None, ytrain=None, xval=None, yval=None, features=None):
+    if not os.path.exists(path):
+        opt = GAOptimizer(xtrain, ytrain, xval, yval, featurenames=features, popsize=20, generations=15, seed=42)
+        opt.run()
+        opt.savesummary(path)
     with open(path) as f:
         return json.load(f)
 
 
+#build network from chromosome genes
 def buildfromgenes(genes, numfeatures, lr=None, epochs=80, seed=42):
     enc = ChromosomeEncoder(numfeatures)
     sol = enc.decode(genes)
@@ -22,11 +30,12 @@ def buildfromgenes(genes, numfeatures, lr=None, epochs=80, seed=42):
     return sol, net
 
 
+#run hybrid training and check save/load
 def run():
     dl = DataLoader('data/breastcancer.csv', seed=42)
     xtrain, ytrain, xval, yval, xtest, ytest = dl.loaddata()
 
-    ga = loadga()
+    ga = loadga(xtrain=xtrain, ytrain=ytrain, xval=xval, yval=yval, features=dl.features)
     genes = ga['genes']
     sol, net = buildfromgenes(genes, xtrain.shape[1], epochs=80, seed=42)
     mask = sol['mask']
@@ -46,14 +55,17 @@ def run():
         'architecture': [(l.inputsize, l.outputsize, l.actname) for l in net.layers],
         'lr': sol['lr'],
         'activation': sol['activation'],
-        'train': net.evaluate(xtrain[:, mask], ytrain, positive=MALIGNANT),
-        'val': net.evaluate(xval[:, mask], yval, positive=MALIGNANT),
-        'test': net.evaluate(xtest[:, mask], ytest, positive=MALIGNANT),
+        'train': net.evaluate(xtrain[:, mask], ytrain, positive=malignant),
+        'val': net.evaluate(xval[:, mask], yval, positive=malignant),
+        'test': net.evaluate(xtest[:, mask], ytest, positive=malignant),
         'history': hist,
     }
 
     os.makedirs('results', exist_ok=True)
     net.savemodel('models/hybrid_model.json')
+    loaded = NeuralNetwork.loadmodel('models/hybrid_model.json')
+    assert np.allclose(net.predict(xtest[:, mask]), loaded.predict(xtest[:, mask])), 'reloaded hybrid model mismatch'
+    print('saved and reloaded models/hybrid_model.json (predictions match)')
     with open('results/hybrid_results.json', 'w') as f:
         json.dump(res, f, indent=2)
 

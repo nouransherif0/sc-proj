@@ -1,4 +1,4 @@
-"""baseline vs hybrid: comparison table, bar chart and loss curves."""
+#compare baseline and hybrid results and save charts
 import json
 
 import matplotlib
@@ -6,14 +6,16 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 
-METRICS = ['accuracy', 'precision', 'recall', 'f1']
+metrics = ['accuracy', 'precision', 'recall', 'f1']
 
 
+#read json file
 def load(path):
     with open(path) as f:
         return json.load(f)
 
 
+#build tables and plots
 def main():
     base = load('results/baseline_results.json')
     hyb = load('results/hybrid_results.json')
@@ -24,7 +26,7 @@ def main():
                                  ('Neuro-genetic hybrid', hyb, hyb['num_features_used'])]:
             r = res[split]
             rows.append({'split': split, 'model': name, 'features': nfeat,
-                         **{m: round(r[m], 4) for m in METRICS}})
+                         **{m: round(r[m], 4) for m in metrics}})
 
     with open('results/comparison.json', 'w') as f:
         json.dump(rows, f, indent=2)
@@ -40,9 +42,9 @@ def main():
         f.write(table + '\n')
     print(table)
 
-    x = np.arange(len(METRICS))
-    bvals = [base['test'][m] for m in METRICS]
-    hvals = [hyb['test'][m] for m in METRICS]
+    x = np.arange(len(metrics))
+    bvals = [base['test'][m] for m in metrics]
+    hvals = [hyb['test'][m] for m in metrics]
     fig, ax = plt.subplots(figsize=(8, 4.5))
     w = 0.36
     ax.bar(x - w / 2, bvals, w, label='Baseline NN (30 features)')
@@ -51,7 +53,7 @@ def main():
         ax.text(i - w / 2, b + 0.004, '%.3f' % b, ha='center', fontsize=8)
         ax.text(i + w / 2, h + 0.004, '%.3f' % h, ha='center', fontsize=8)
     ax.set_xticks(x)
-    ax.set_xticklabels([m.capitalize() for m in METRICS])
+    ax.set_xticklabels([m.capitalize() for m in metrics])
     ax.set_ylim(0.85, 1.02)
     ax.set_ylabel('score')
     ax.set_title('Baseline vs neuro-genetic hybrid, held-out test split')
